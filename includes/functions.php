@@ -233,12 +233,15 @@ function pmprobrevo_sync_contact_for_user( $user_id, $update_lists = true ) {
 	// ------------------------------------------------------------------
 	// Build contact data.
 	// Brevo attribute names must be uppercase. FIRSTNAME and LASTNAME are default attributes.
+	// Empty names are not sent, so they don't overwrite names already saved in Brevo.
 	// ------------------------------------------------------------------
 	$contact_data = array(
 		'email'      => $user->user_email,
-		'attributes' => array(
-			'FIRSTNAME' => empty( $user->first_name ) ? $user->user_login : $user->first_name,
-			'LASTNAME'  => $user->last_name,
+		'attributes' => array_filter(
+			array(
+				'FIRSTNAME' => $user->first_name,
+				'LASTNAME'  => $user->last_name,
+			)
 		),
 	);
 	if ( $update_lists && ! empty( $subscribe_lists ) ) {
@@ -261,6 +264,11 @@ function pmprobrevo_sync_contact_for_user( $user_id, $update_lists = true ) {
 	 * @param array   $levels       The user's membership levels.
 	 */
 	$contact_data = apply_filters( 'pmprobrevo_contact_data', $contact_data, $user, $levels );
+
+	// An empty attributes array would be sent to Brevo as a JSON list instead of an object.
+	if ( empty( $contact_data['attributes'] ) ) {
+		unset( $contact_data['attributes'] );
+	}
 	$log .= "Contact data: " . print_r( $contact_data, true ) . ". "; // phpcs:ignore WordPress.PHP.DevelopmentFunctions
 
 	// ------------------------------------------------------------------
@@ -317,13 +325,17 @@ function pmprobrevo_sync_contact_for_user( $user_id, $update_lists = true ) {
 			$update_data['unlinkListIds'] = $lists_to_remove;
 		}
 
-		$result = $api->update_contact( $contact_id, $update_data );
+		// With no names or lists to change, there may be nothing to send.
+		$result = empty( $update_data ) ? array() : $api->update_contact( $contact_id, $update_data );
 
 		// The new email may already belong to another Brevo contact. Sync everything else and keep the old email.
 		if ( isset( $update_data['attributes']['EMAIL'] ) && pmprobrevo_is_identifier_conflict( $result ) ) {
 			$log .= "WARNING: Could not change contact {$contact_id}'s email to {$contact_data['email']}. Brevo reported a possible conflict (" . $result->get_error_message() . "), so another Brevo contact may already use that email. Syncing without the email change. Merge the contacts manually in Brevo if needed. ";
 			unset( $update_data['attributes']['EMAIL'] );
-			$result = $api->update_contact( $contact_id, $update_data );
+			if ( empty( $update_data['attributes'] ) ) {
+				unset( $update_data['attributes'] );
+			}
+			$result = empty( $update_data ) ? array() : $api->update_contact( $contact_id, $update_data );
 		}
 
 		if ( is_wp_error( $result ) ) {
@@ -332,7 +344,7 @@ function pmprobrevo_sync_contact_for_user( $user_id, $update_lists = true ) {
 			return $result;
 		}
 
-		$log .= "Updated contact ID {$contact_id} by ID. ";
+		$log .= empty( $update_data ) ? "Nothing to update for contact ID {$contact_id}. " : "Updated contact ID {$contact_id} by ID. ";
 		if ( ! empty( $lists_to_remove ) ) {
 			$log .= "Removed list IDs: " . implode( ', ', $lists_to_remove ) . ". ";
 		}
