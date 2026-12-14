@@ -344,7 +344,7 @@ function pmprobrevo_sync_contact_for_user( $user_id, $update_lists = true ) {
 			return $result;
 		}
 
-		$log .= "Updated contact ID {$contact_id} by ID. ";
+		$log .= empty( $update_data ) ? "Nothing to update for contact ID {$contact_id}. " : "Updated contact ID {$contact_id} by ID. ";
 		if ( ! empty( $lists_to_remove ) ) {
 			$log .= "Removed list IDs: " . implode( ', ', $lists_to_remove ) . ". ";
 		}
