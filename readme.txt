@@ -41,7 +41,7 @@ If the new key belongs to the same Brevo account, nothing changes. If it belongs
 
 = My Brevo account uses different names for the first and last name attributes. =
 
-The plugin sends FIRSTNAME and LASTNAME. Brevo ignores attributes that don't exist in your account. Use the `pmprobrevo_contact_data` filter to rename them or add other attributes.
+The plugin sends FIRSTNAME and LASTNAME when the member has them in WordPress. An empty name is not sent, so it won't clear a name already in Brevo. Brevo ignores attributes that don't exist in your account. Use the `pmprobrevo_contact_data` filter to rename them or add other attributes.
 
 == Hooks ==
 
