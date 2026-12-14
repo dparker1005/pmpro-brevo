@@ -485,7 +485,8 @@ add_action( 'pmprobrevo_remove_deleted_contact', 'pmprobrevo_run_remove_deleted_
  * Check whether a Brevo error looks like an identifier conflict, such as an email that belongs to another contact.
  *
  * Brevo documents a 4xx response for identifier conflicts but not a specific error code,
- * so this checks for the duplicate_parameter code or a message about an existing or duplicate value.
+ * so this checks for the duplicate_parameter code or a message saying the value already exists or is a duplicate.
+ * A bare "exist" isn't enough: errors like "List ID does not exist" aren't conflicts.
  *
  * @since TBD
  *
@@ -507,7 +508,7 @@ function pmprobrevo_is_identifier_conflict( $result ) {
 	$code       = isset( $response['code'] ) ? (string) $response['code'] : '';
 	$message    = isset( $response['message'] ) ? (string) $response['message'] : '';
 
-	return 'duplicate_parameter' === $code || 1 === preg_match( '/already|exist|duplicate/i', $message );
+	return 'duplicate_parameter' === $code || 1 === preg_match( '/already|duplicate/i', $message );
 }
 
 // ------------------------------------------------------------------
